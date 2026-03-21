@@ -1,0 +1,43 @@
+from pathlib import Path
+
+# Paths
+PROJECT_ROOT = Path(__file__).parent.parent
+REAL_DATA_DIR = PROJECT_ROOT / "ChordsRealData"
+SYNTH_DATA_DIR = PROJECT_ROOT / "ChordsSyntheticData"
+MODELS_DIR = PROJECT_ROOT / "models"
+
+# Audio
+SAMPLE_RATE = 44100
+WINDOW_SIZE = 4096
+HOP_SIZE = 2048
+
+# Feature extraction
+N_CHROMA = 12
+CHROMA_STACK_FRAMES = 8
+
+# Synthetic
+SYNTH_DURATION_RATIO = 1 / 3
+
+# Training
+BATCH_SIZE = 64
+LEARNING_RATE = 1e-3
+WEIGHT_DECAY = 1e-4
+MIN_LR = 1e-5
+MAX_EPOCHS = 200
+EARLY_STOP_PATIENCE = 20
+LABEL_SMOOTHING = 0.1
+MIXUP_ALPHA = 0.3
+DROPOUT = 0.3
+
+# Augmentation
+AUG_GAIN_DB = 3.0
+AUG_NOISE_SNR_MIN = 30.0
+AUG_NOISE_SNR_MAX = 50.0
+AUG_TIME_SHIFT_SAMPLES = 50
+
+# Real-time
+GATE_THRESHOLD_DB = -60.0
+EMA_SMOOTHING = 0.3
+
+# Train/test split
+TEST_RATIO = 0.2

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guitar Chord Reference — All Types &times; All Roots</title>
+<style>
+:root{--bg:#0d1117;--s:#161b22;--s2:#1c2333;--b:#30363d;--t:#e6edf3;--tm:#8b949e;--a:#58a6ff;--g:#3fb950;--p:#d2a8ff;--o:#f97316;--r:#f85149}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;background:var(--bg);color:var(--t);line-height:1.5}
+.header{padding:24px 32px;border-bottom:1px solid var(--b);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.header h1{font-size:22px;font-weight:700}.header h1 span{color:var(--a)}
+.header p{color:var(--tm);font-size:13px}
+.filters{padding:16px 32px;border-bottom:1px solid var(--b);display:flex;flex-wrap:wrap;gap:12px;align-items:center;position:sticky;top:0;background:var(--bg);z-index:10}
+.filter-group{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.filter-group label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--tm);font-weight:600;margin-right:6px}
+.fbtn{padding:4px 10px;border-radius:6px;font-size:12px;font-weight:500;background:var(--s);border:1px solid var(--b);color:var(--tm);cursor:pointer;transition:.15s}
+.fbtn:hover{color:var(--t);border-color:var(--tm)}
+.fbtn.active{background:#1f6feb33;color:var(--a);border-color:var(--a)}
+.fbtn.active-type{background:#3fb95022;color:var(--g);border-color:var(--g)}
+.grid{display:flex;flex-wrap:wrap;gap:12px;padding:24px 32px}
+.chord-card{background:var(--s);border:1px solid var(--b);border-radius:10px;padding:12px 8px 8px;display:flex;flex-direction:column;align-items:center;min-width:100px}
+.chord-card .name{font-size:14px;font-weight:700;color:var(--t);margin-bottom:2px}
+.chord-card .form{font-size:10px;color:var(--tm);margin-bottom:4px}
+.chord-card .fret-label{font-size:10px;color:var(--o);font-weight:600;margin-bottom:2px}
+svg.diagram{display:block}
+.section-title{width:100%;font-size:18px;font-weight:600;color:var(--p);padding:16px 0 4px;border-bottom:1px solid var(--b);margin-bottom:8px}
+@media(max-width:600px){.grid{padding:12px 8px}.filters{padding:12px 8px}}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>Guitar <span>Chord</span> Reference</h1>
+  <p>31 chord types &times; 12 roots &times; 2 positions = all the chords you need</p>
+</div>
+<div class="filters">
+  <div class="filter-group" id="root-filters"><label>Root</label></div>
+  <div class="filter-group" id="type-filters"><label>Type</label></div>
+</div>
+<div class="grid" id="grid"></div>
+
+<script>
+const ROOTS = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const R6 = {C:8,'C#':9,D:10,'D#':11,E:0,F:1,'F#':2,G:3,'G#':4,A:5,'A#':6,B:7};
+const R5 = {C:3,'C#':4,D:5,'D#':6,E:7,F:8,'F#':9,G:10,'G#':11,A:0,'A#':1,B:2};
+
+const TYPES = {
+  // Triads
+  "":{name:"Major",shapes:[
+    {o:[0,2,2,1,0,0],rs:6,l:"E form"},{o:[-1,0,2,2,2,0],rs:5,l:"A form"}]},
+  "m":{name:"Minor",shapes:[
+    {o:[0,2,2,0,0,0],rs:6,l:"E form"},{o:[-1,0,2,2,1,0],rs:5,l:"A form"}]},
+  "dim":{name:"Diminished",shapes:[
+    {o:[0,1,2,0,-1,-1],rs:6,l:"E form"},{o:[-1,0,1,2,1,-1],rs:5,l:"A form"}]},
+  "aug":{name:"Augmented",shapes:[
+    {o:[0,3,2,1,1,0],rs:6,l:"E form"},{o:[-1,0,3,2,2,1],rs:5,l:"A form"}]},
+  "5":{name:"Power",shapes:[
+    {o:[0,2,2,-1,-1,-1],rs:6,l:"E form"},{o:[-1,0,2,2,-1,-1],rs:5,l:"A form"}]},
+  // Suspended
+  "sus2":{name:"Sus 2",shapes:[
+    {o:[0,2,2,0,0,0],rs:6,l:"E form"},{o:[-1,0,2,2,0,0],rs:5,l:"A form"}]},
+  "sus4":{name:"Sus 4",shapes:[
+    {o:[0,2,2,2,0,0],rs:6,l:"E form"},{o:[-1,0,2,2,3,0],rs:5,l:"A form"}]},
+  // Sixths
+  "6":{name:"Major 6",shapes:[
+    {o:[0,2,2,1,2,0],rs:6,l:"E form"},{o:[-1,0,2,2,2,2],rs:5,l:"A form"}]},
+  "m6":{name:"Minor 6",shapes:[
+    {o:[0,2,2,0,2,0],rs:6,l:"E form"},{o:[-1,0,2,2,1,2],rs:5,l:"A form"}]},
+  "69":{name:"Six-Nine",shapes:[
+    {o:[0,2,2,1,2,2],rs:6,l:"E form"},{o:[-1,0,2,2,2,2],rs:5,l:"A form"}]},
+  // Sevenths
+  "7":{name:"Dom 7",shapes:[
+    {o:[0,2,0,1,0,0],rs:6,l:"E form"},{o:[-1,0,2,0,2,0],rs:5,l:"A form"}]},
+  "m7":{name:"Minor 7",shapes:[
+    {o:[0,2,0,0,0,0],rs:6,l:"Em7 form"},{o:[-1,0,2,0,1,0],rs:5,l:"Am7 form"}]},
+  "maj7":{name:"Major 7",shapes:[
+    {o:[0,2,1,1,0,0],rs:6,l:"E form"},{o:[-1,0,2,1,2,0],rs:5,l:"A form"}]},
+  "m7b5":{name:"Half-Dim",shapes:[
+    {o:[0,1,0,0,-1,-1],rs:6,l:"E form"},{o:[-1,0,1,0,1,-1],rs:5,l:"A form"}]},
+  "dim7":{name:"Dim 7",shapes:[
+    {o:[0,1,2,0,2,-1],rs:6,l:"E form"},{o:[-1,0,1,2,1,2],rs:5,l:"A form"}]},
+  "mmaj7":{name:"Min-Maj 7",shapes:[
+    {o:[0,2,1,0,0,0],rs:6,l:"E form"},{o:[-1,0,2,1,1,0],rs:5,l:"A form"}]},
+  "7sus4":{name:"7 Sus4",shapes:[
+    {o:[0,2,0,2,0,0],rs:6,l:"E form"},{o:[-1,0,2,0,3,0],rs:5,l:"A form"}]},
+  // Add chords
+  "add9":{name:"Add 9",shapes:[
+    {o:[0,2,2,1,0,2],rs:6,l:"E form"},{o:[-1,0,2,2,2,2],rs:5,l:"A form"}]},
+  "madd9":{name:"Minor Add 9",shapes:[
+    {o:[0,2,2,0,0,2],rs:6,l:"E form"},{o:[-1,0,2,2,1,2],rs:5,l:"A form"}]},
+  "add11":{name:"Add 11",shapes:[
+    {o:[0,0,2,1,0,0],rs:6,l:"E form"},{o:[-1,0,0,2,2,0],rs:5,l:"A form"}]},
+  // Ninths
+  "9":{name:"Dom 9",shapes:[
+    {o:[0,2,0,1,0,2],rs:6,l:"E form"},{o:[-1,0,2,4,2,3],rs:5,l:"A form"}]},
+  "m9":{name:"Minor 9",shapes:[
+    {o:[0,2,0,0,0,2],rs:6,l:"E form"},{o:[-1,0,2,4,1,3],rs:5,l:"A form"}]},
+  "maj9":{name:"Major 9",shapes:[
+    {o:[0,2,1,1,0,2],rs:6,l:"E form"},{o:[-1,0,2,4,2,0],rs:5,l:"A form"}]},
+  "7b9":{name:"7 b9",shapes:[
+    {o:[0,2,0,1,0,1],rs:6,l:"E form"},{o:[-1,0,1,0,2,1],rs:5,l:"A form"}]},
+  "7#9":{name:"7 #9 (Hendrix)",shapes:[
+    {o:[0,2,0,1,3,3],rs:6,l:"E form"},{o:[-1,0,2,0,3,1],rs:5,l:"A form"}]},
+  // Extensions
+  "13":{name:"Dom 13",shapes:[
+    {o:[0,2,0,1,2,2],rs:6,l:"E form"},{o:[-1,0,2,0,2,2],rs:5,l:"A form"}]},
+  "7#11":{name:"7 #11",shapes:[
+    {o:[0,1,0,1,0,0],rs:6,l:"E form"},{o:[-1,0,1,0,2,-1],rs:5,l:"A form"}]},
+  "maj7#11":{name:"Maj7 #11",shapes:[
+    {o:[0,1,1,1,0,0],rs:6,l:"E form"},{o:[-1,0,1,1,2,0],rs:5,l:"A form"}]},
+  "7b13":{name:"7 b13",shapes:[
+    {o:[0,2,0,1,1,0],rs:6,l:"E form"},{o:[-1,0,2,0,1,1],rs:5,l:"A form"}]},
+  "m7b13":{name:"Min7 b13",shapes:[
+    {o:[0,2,0,0,1,0],rs:6,l:"E form"},{o:[-1,0,2,0,1,0],rs:5,l:"A form"}]},
+  "maj7add13":{name:"Maj7 add13",shapes:[
+    {o:[0,2,1,1,2,0],rs:6,l:"E form"},{o:[-1,0,2,1,2,2],rs:5,l:"A form"}]},
+};
+
+function transpose(shape, root) {
+  const rf = shape.rs === 6 ? R6[root] : R5[root];
+  return shape.o.map(f => f === -1 ? -1 : f + rf);
+}
+
+function renderSVG(frets) {
+  const played = frets.filter(f => f > 0);
+  const minF = played.length ? Math.min(...played) : 1;
+  const maxF = played.length ? Math.max(...played) : 1;
+  const showNut = minF <= 4;
+  const base = showNut ? 1 : minF;
+  const nFrets = Math.max(4, maxF - base + 1);
+
+  const sw = 14, pad = 20, topPad = 14;
+  const fh = 18;
+  const w = pad * 2 + sw * 5;
+  const h = topPad + nFrets * fh + 12;
+
+  let svg = `<svg class="diagram" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">`;
+
+  // Nut or fret label
+  if (showNut) {
+    svg += `<line x1="${pad-2}" y1="${topPad}" x2="${pad+sw*5+2}" y2="${topPad}" stroke="#e6edf3" stroke-width="3"/>`;
+  } else {
+    svg += `<text x="${pad-14}" y="${topPad+fh/2+3}" font-size="9" fill="#f97316" font-family="monospace" font-weight="700">${base}fr</text>`;
+  }
+
+  // Grid lines
+  for (let i = 0; i <= nFrets; i++) {
+    const y = topPad + i * fh;
+    svg += `<line x1="${pad}" y1="${y}" x2="${pad+sw*5}" y2="${y}" stroke="#30363d" stroke-width="1"/>`;
+  }
+  for (let i = 0; i < 6; i++) {
+    const x = pad + i * sw;
+    svg += `<line x1="${x}" y1="${topPad}" x2="${x}" y2="${topPad+nFrets*fh}" stroke="#30363d" stroke-width="${i===0||i===5?1.5:1}"/>`;
+  }
+
+  // Dots, X, O
+  for (let i = 0; i < 6; i++) {
+    const x = pad + i * sw;
+    const f = frets[i];
+    if (f === -1) {
+      svg += `<text x="${x}" y="${topPad-4}" font-size="10" fill="#f85149" text-anchor="middle" font-weight="700">×</text>`;
+    } else if (f === 0) {
+      svg += `<circle cx="${x}" cy="${topPad-6}" r="3.5" fill="none" stroke="#3fb950" stroke-width="1.5"/>`;
+    } else {
+      const fy = topPad + (f - base) * fh + fh / 2;
+      svg += `<circle cx="${x}" cy="${fy}" r="5" fill="#58a6ff"/>`;
+    }
+  }
+
+  svg += '</svg>';
+  return svg;
+}
+
+let activeRoot = 'all';
+let activeType = 'all';
+
+function render() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+
+  const roots = activeRoot === 'all' ? ROOTS : [activeRoot];
+  const types = activeType === 'all' ? Object.keys(TYPES) : [activeType];
+
+  for (const type of types) {
+    const td = TYPES[type];
+    // Section title
+    const title = document.createElement('div');
+    title.className = 'section-title';
+    title.textContent = td.name + (type ? ` (${type})` : ' (Major)');
+    grid.appendChild(title);
+
+    for (const root of roots) {
+      for (const shape of td.shapes) {
+        const frets = transpose(shape, root);
+        const card = document.createElement('div');
+        card.className = 'chord-card';
+
+        const name = document.createElement('div');
+        name.className = 'name';
+        name.textContent = root + type;
+        card.appendChild(name);
+
+        const form = document.createElement('div');
+        form.className = 'form';
+        form.textContent = shape.l;
+        card.appendChild(form);
+
+        const fretStr = frets.map(f => f === -1 ? 'x' : f).join(' ');
+        const fl = document.createElement('div');
+        fl.className = 'fret-label';
+        fl.textContent = fretStr;
+        card.appendChild(fl);
+
+        card.insertAdjacentHTML('beforeend', renderSVG(frets));
+        grid.appendChild(card);
+      }
+    }
+  }
+}
+
+// Build filter buttons
+function buildFilters() {
+  const rf = document.getElementById('root-filters');
+  const tf = document.getElementById('type-filters');
+
+  const allR = document.createElement('button');
+  allR.className = 'fbtn active';
+  allR.textContent = 'All';
+  allR.onclick = () => { activeRoot = 'all'; updateBtns(); render(); };
+  rf.appendChild(allR);
+
+  for (const r of ROOTS) {
+    const btn = document.createElement('button');
+    btn.className = 'fbtn';
+    btn.textContent = r;
+    btn.onclick = () => { activeRoot = r; updateBtns(); render(); };
+    rf.appendChild(btn);
+  }
+
+  const allT = document.createElement('button');
+  allT.className = 'fbtn active-type';
+  allT.textContent = 'All';
+  allT.onclick = () => { activeType = 'all'; updateBtns(); render(); };
+  tf.appendChild(allT);
+
+  for (const [k, v] of Object.entries(TYPES)) {
+    const btn = document.createElement('button');
+    btn.className = 'fbtn';
+    btn.textContent = v.name;
+    btn.dataset.type = k;
+    btn.onclick = () => { activeType = k; updateBtns(); render(); };
+    tf.appendChild(btn);
+  }
+}
+
+function updateBtns() {
+  document.querySelectorAll('#root-filters .fbtn').forEach(b => {
+    const isAll = b.textContent === 'All';
+    b.classList.toggle('active', isAll ? activeRoot === 'all' : b.textContent === activeRoot);
+  });
+  document.querySelectorAll('#type-filters .fbtn').forEach(b => {
+    const isAll = b.textContent === 'All';
+    const t = b.dataset.type;
+    b.classList.toggle('active-type', isAll ? activeType === 'all' : t === activeType);
+  });
+}
+
+buildFilters();
+render();
+</script>
+</body>
+</html>

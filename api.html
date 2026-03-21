@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chord Classification — Pipeline API Reference</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2333;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --accent: #58a6ff;
+    --accent2: #3fb950;
+    --accent3: #d2a8ff;
+    --accent4: #f97316;
+    --red: #f85149;
+    --code-bg: #0d1117;
+    --tag-bg: #1f2937;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Layout */
+  .wrapper { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 280px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    overflow-y: auto;
+  }
+  .sidebar h1 {
+    font-size: 16px;
+    padding: 0 20px 16px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .sidebar h1 span { color: var(--accent); }
+  .sidebar nav { padding: 12px 0; }
+  .sidebar nav a {
+    display: block;
+    padding: 6px 20px;
+    color: var(--text-muted);
+    font-size: 13px;
+    transition: all 0.15s;
+  }
+  .sidebar nav a:hover {
+    color: var(--text);
+    background: var(--surface2);
+    text-decoration: none;
+  }
+  .sidebar nav .section-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    padding: 16px 20px 4px;
+    font-weight: 600;
+  }
+  .main {
+    margin-left: 280px;
+    flex: 1;
+    max-width: 960px;
+    padding: 40px 48px 80px;
+  }
+
+  /* Hero */
+  .hero {
+    margin-bottom: 48px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero h1 { font-size: 32px; font-weight: 700; margin-bottom: 8px; }
+  .hero h1 span { color: var(--accent); }
+  .hero p { color: var(--text-muted); font-size: 16px; max-width: 600px; }
+  .badge-row { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 500;
+    background: var(--tag-bg);
+    border: 1px solid var(--border);
+  }
+  .badge.green { color: var(--accent2); border-color: #238636; }
+  .badge.blue { color: var(--accent); border-color: #1f6feb; }
+  .badge.purple { color: var(--accent3); border-color: #8b5cf6; }
+  .badge.orange { color: var(--accent4); border-color: #c2410c; }
+
+  /* Section */
+  section { margin-bottom: 48px; }
+  section h2 {
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  section h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 24px 0 8px;
+    color: var(--accent3);
+  }
+  p, li { color: var(--text-muted); font-size: 14px; }
+  p { margin-bottom: 12px; }
+  ul, ol { padding-left: 20px; margin-bottom: 12px; }
+  li { margin-bottom: 4px; }
+
+  /* Code blocks */
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    overflow-x: auto;
+    margin: 12px 0;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  code {
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
+    font-size: 13px;
+  }
+  :not(pre) > code {
+    background: var(--surface2);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--accent);
+  }
+
+  /* API endpoint cards */
+  .endpoint {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin: 16px 0;
+    overflow: hidden;
+  }
+  .endpoint-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .method {
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    font-family: monospace;
+    text-transform: uppercase;
+  }
+  .method.cli { background: #1f6feb33; color: var(--accent); }
+  .method.func { background: #3fb95033; color: var(--accent2); }
+  .method.config { background: #d2a8ff33; color: var(--accent3); }
+  .method.file { background: #f9731633; color: var(--accent4); }
+  .endpoint-path {
+    font-family: monospace;
+    font-size: 14px;
+    color: var(--text);
+  }
+  .endpoint-body { padding: 20px; }
+  .endpoint-body p { margin-bottom: 8px; }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 13px;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+  th {
+    background: var(--surface2);
+    color: var(--text);
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  td code { font-size: 12px; }
+
+  /* Pipeline diagram */
+  .pipeline-flow {
+    display: flex;
+    gap: 0;
+    align-items: center;
+    margin: 20px 0;
+    flex-wrap: wrap;
+  }
+  .pipeline-step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    text-align: center;
+    min-width: 120px;
+  }
+  .pipeline-step .step-num {
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .pipeline-step .step-name {
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 600;
+  }
+  .pipeline-step .step-file {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: monospace;
+    margin-top: 2px;
+  }
+  .pipeline-arrow {
+    color: var(--text-muted);
+    font-size: 20px;
+    padding: 0 6px;
+  }
+
+  /* Arch diagram */
+  .arch-layer {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 6px 0;
+  }
+  .arch-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-family: monospace;
+    color: var(--text);
+    min-width: 160px;
+    text-align: center;
+  }
+  .arch-block.input { border-color: var(--accent); color: var(--accent); }
+  .arch-block.hidden { border-color: var(--accent3); color: var(--accent3); }
+  .arch-block.output { border-color: var(--accent2); color: var(--accent2); }
+  .arch-dim {
+    font-size: 12px;
+    color: var(--text-muted);
+    min-width: 80px;
+  }
+  .arch-arrow-down {
+    color: var(--text-muted);
+    text-align: center;
+    font-size: 16px;
+    margin: 2px 0 2px 72px;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 24px 16px; }
+    .pipeline-flow { flex-direction: column; }
+    .pipeline-arrow { transform: rotate(90deg); }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <h1><span>&#9835;</span> ChordClassifier</h1>
+  <nav>
+    <div class="section-title">Overview</div>
+    <a href="#quickstart">Quick Start</a>
+    <a href="#pipeline">Pipeline Flow</a>
+    <a href="#architecture">Model Architecture</a>
+
+    <div class="section-title">CLI Commands</div>
+    <a href="#cmd-full">Full Pipeline</a>
+    <a href="#cmd-test">Real-Time Test</a>
+
+    <div class="section-title">Modules</div>
+    <a href="#mod-config">config.py</a>
+    <a href="#mod-synth">synth_generator.py</a>
+    <a href="#mod-data">data_loader.py</a>
+    <a href="#mod-features">features.py</a>
+    <a href="#mod-model">model.py</a>
+    <a href="#mod-train">train.py</a>
+    <a href="#mod-export">export.py</a>
+    <a href="#mod-realtime">realtime_test.py</a>
+
+    <div class="section-title">Data</div>
+    <a href="#data-real">Real Data Format</a>
+    <a href="#data-synth">Synthetic Generation</a>
+    <a href="#data-chords">Supported Chords</a>
+    <a href="#adding-chords">Adding New Chords</a>
+
+    <div class="section-title">Output</div>
+    <a href="#output-onnx">ONNX Model</a>
+    <a href="#output-metadata">Metadata JSON</a>
+    <a href="#output-realtime">Real-Time Output</a>
+
+    <div class="section-title">Integration</div>
+    <a href="#cpp-integration">C++ / JUCE</a>
+  </nav>
+</aside>
+
+<!-- Main content -->
+<main class="main">
+
+<!-- Hero -->
+<div class="hero" id="top">
+  <h1>Chord<span>Classifier</span> API</h1>
+  <p>Complete reference for the chord classification training pipeline, real-time inference, and ONNX export system.</p>
+  <div class="badge-row">
+    <span class="badge green">PyTorch MLP</span>
+    <span class="badge blue">ONNX Export</span>
+    <span class="badge purple">Chroma Features</span>
+    <span class="badge orange">Real-Time Audio</span>
+  </div>
+</div>
+
+<!-- Quick Start -->
+<section id="quickstart">
+  <h2>Quick Start</h2>
+  <p>Run the complete training pipeline with a single command. New chord folders are detected automatically.</p>
+
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method cli">CLI</span>
+      <span class="endpoint-path">Full Pipeline (train + export + real-time test)</span>
+    </div>
+    <div class="endpoint-body">
+<pre><code>cd pipeline
+python3.11 run.py</code></pre>
+      <p>Detects all chord folders in <code>ChordsRealData/</code>, generates synthetic data, trains the model, exports to ONNX, and optionally runs real-time detection.</p>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method cli">CLI</span>
+      <span class="endpoint-path">Real-Time Test Only (skip training)</span>
+    </div>
+    <div class="endpoint-body">
+<pre><code>cd pipeline
+python3.11 run.py --test-only</code></pre>
+      <p>Loads existing ONNX model from <code>models/</code> and immediately begins real-time chord detection from audio input.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Pipeline Flow -->
+<section id="pipeline">
+  <h2>Pipeline Flow</h2>
+  <p>The pipeline executes 5 stages sequentially. Each stage auto-configures based on discovered data.</p>
+  <div class="pipeline-flow">
+    <div class="pipeline-step">
+      <div class="step-num">1/5</div>
+      <div class="step-name">Synth Gen</div>
+      <div class="step-file">synth_generator.py</div>
+    </div>
+    <div class="pipeline-arrow">&#8594;</div>
+    <div class="pipeline-step">
+      <div class="step-num">2/5</div>
+      <div class="step-name">Data Load</div>
+      <div class="step-file">data_loader.py</div>
+    </div>
+    <div class="pipeline-arrow">&#8594;</div>
+    <div class="pipeline-step">
+      <div class="step-num">3/5</div>
+      <div class="step-name">Model Init</div>
+      <div class="step-file">model.py</div>
+    </div>
+    <div class="pipeline-arrow">&#8594;</div>
+    <div class="pipeline-step">
+      <div class="step-num">4/5</div>
+      <div class="step-name">Training</div>
+      <div class="step-file">train.py</div>
+    </div>
+    <div class="pipeline-arrow">&#8594;</div>
+    <div class="pipeline-step">
+      <div class="step-num">5/5</div>
+      <div class="step-name">ONNX Export</div>
+      <div class="step-file">export.py</div>
+    </div>
+  </div>
+</section>
+
+<!-- Model Architecture -->
+<section id="architecture">
+  <h2>Model Architecture</h2>
+  <p>3-layer MLP (~60K parameters) operating on stacked chroma features.</p>
+
+  <div class="arch-layer">
+    <div class="arch-dim">96-dim</div>
+    <div class="arch-block input">Input (12 chroma &times; 8 frames)</div>
+  </div>
+  <div class="arch-arrow-down">&darr;</div>
+  <div class="arch-layer">
+    <div class="arch-dim">128-dim</div>
+    <div class="arch-block hidden">Linear &rarr; BN &rarr; ReLU &rarr; Dropout(0.2)</div>
+  </div>
+  <div class="arch-arrow-down">&darr;</div>
+  <div class="arch-layer">
+    <div class="arch-dim">256-dim</div>
+    <div class="arch-block hidden">Linear &rarr; BN &rarr; ReLU &rarr; Dropout(0.3)</div>
+  </div>
+  <div class="arch-arrow-down">&darr;</div>
+  <div class="arch-layer">
+    <div class="arch-dim">128-dim</div>
+    <div class="arch-block hidden">Linear &rarr; BN &rarr; ReLU &rarr; Dropout(0.2)</div>
+  </div>
+  <div class="arch-arrow-down">&darr;</div>
+  <div class="arch-layer">
+    <div class="arch-dim">N classes</div>
+    <div class="arch-block output">Linear &rarr; Logits</div>
+  </div>
+</section>
+
+<!-- CLI Commands -->
+<section id="cmd-full">
+  <h2>CLI: Full Pipeline</h2>
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method cli">CLI</span>
+      <span class="endpoint-path">python3.11 run.py</span>
+    </div>
+    <div class="endpoint-body">
+      <p>Orchestrates the entire workflow: synthetic data generation, data loading, model creation, training, and ONNX export.</p>
+      <table>
+        <tr><th>Argument</th><th>Type</th><th>Default</th><th>Description</th></tr>
+        <tr><td><code>--test-only</code></td><td>flag</td><td>false</td><td>Skip training, jump to real-time test</td></tr>
+      </table>
+      <h3>Outputs</h3>
+      <ul>
+        <li><code>models/chord_classifier.onnx</code> — trained ONNX model</li>
+        <li><code>models/model_metadata.json</code> — inference metadata</li>
+        <li><code>models/best_model.pt</code> — PyTorch checkpoint</li>
+        <li><code>ChordsSyntheticData/</code> — generated synthetic WAVs</li>
+      </ul>
+      <h3>Training Controls</h3>
+      <ul>
+        <li>Press <code>q</code> + Enter during training to stop early and save the current best model</li>
+        <li>Early stopping triggers automatically after 20 epochs with no improvement</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="cmd-test">
+  <h2>CLI: Real-Time Test</h2>
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method cli">CLI</span>
+      <span class="endpoint-path">python3.11 run.py --test-only</span>
+    </div>
+    <div class="endpoint-body">
+      <p>Opens audio input and performs continuous chord detection. Outputs top-3 predictions with confidence.</p>
+      <h3>Audio Device Selection</h3>
+      <ol>
+        <li>Searches for UAD Apollo input device</li>
+        <li>Falls back to system default microphone</li>
+      </ol>
+      <h3>Output Format</h3>
+<pre><code>DDMMYYYY_HH:MM:SS_Chord1_Conf1,Chord2_Conf2,Chord3_Conf3
+
+Example:
+19032026_15:45:32_C_87,Cm_12,C7_1</code></pre>
+      <p>Press <code>Ctrl+C</code> to stop.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Modules -->
+<section id="mod-config">
+  <h2>Module: config.py</h2>
+  <p>Central configuration — all constants used across the pipeline.</p>
+
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method config">CONFIG</span>
+      <span class="endpoint-path">pipeline/config.py</span>
+    </div>
+    <div class="endpoint-body">
+      <table>
+        <tr><th>Constant</th><th>Value</th><th>Description</th></tr>
+        <tr><td><code>SAMPLE_RATE</code></td><td>44100</td><td>Audio sample rate (Hz)</td></tr>
+        <tr><td><code>WINDOW_SIZE</code></td><td>4096</td><td>FFT window size (samples)</td></tr>
+        <tr><td><code>HOP_SIZE</code></td><td>2048</td><td>Window hop size (50% overlap)</td></tr>
+        <tr><td><code>N_CHROMA</code></td><td>12</td><td>Pitch classes (C through B)</td></tr>
+        <tr><td><code>CHROMA_STACK_FRAMES</code></td><td>8</td><td>Temporal context frames</td></tr>
+        <tr><td><code>BATCH_SIZE</code></td><td>64</td><td>Training batch size</td></tr>
+        <tr><td><code>LEARNING_RATE</code></td><td>1e-3</td><td>Initial learning rate (AdamW)</td></tr>
+        <tr><td><code>MIN_LR</code></td><td>1e-5</td><td>Cosine annealing minimum LR</td></tr>
+        <tr><td><code>WEIGHT_DECAY</code></td><td>1e-4</td><td>AdamW weight decay</td></tr>
+        <tr><td><code>MAX_EPOCHS</code></td><td>200</td><td>Maximum training epochs</td></tr>
+        <tr><td><code>EARLY_STOP_PATIENCE</code></td><td>20</td><td>Epochs without improvement before stop</td></tr>
+        <tr><td><code>LABEL_SMOOTHING</code></td><td>0.1</td><td>Cross-entropy label smoothing</td></tr>
+        <tr><td><code>MIXUP_ALPHA</code></td><td>0.3</td><td>Mixup augmentation alpha</td></tr>
+        <tr><td><code>DROPOUT</code></td><td>0.3</td><td>Dropout rate</td></tr>
+        <tr><td><code>SYNTH_DURATION_RATIO</code></td><td>1/3</td><td>Synth count = real count &times; ratio</td></tr>
+        <tr><td><code>GATE_THRESHOLD_DB</code></td><td>-60.0</td><td>Silence gate for real-time</td></tr>
+        <tr><td><code>EMA_SMOOTHING</code></td><td>0.3</td><td>EMA weight for prediction smoothing</td></tr>
+        <tr><td><code>TEST_RATIO</code></td><td>0.2</td><td>Test split ratio (stratified)</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="mod-synth">
+  <h2>Module: synth_generator.py</h2>
+  <p>Generates synthetic chord WAVs via additive synthesis to augment real training data.</p>
+
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method func">FUNC</span>
+      <span class="endpoint-path">generate_missing_synthetic_data()</span>
+    </div>
+    <div class="endpoint-body">
+      <p>Scans <code>ChordsRealData/</code> for all chord folders. For each, generates synthetic WAVs in <code>ChordsSyntheticData/</code> if below the target count (1/3 of real file count, minimum 3).</p>
+      <h3>Synthesis Parameters</h3>
+      <ul>
+        <li><strong>Harmonics:</strong> 12 per note, amplitude decaying as <code>1/h^1.5</code></li>
+        <li><strong>Envelope:</strong> ADSR (5ms attack, 100ms decay, 0.4 sustain, 300ms release)</li>
+        <li><strong>Velocities:</strong> 7 levels from 0.4 to 1.0</li>
+        <li><strong>Duration:</strong> 1/3 of average real file duration</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method func">FUNC</span>
+      <span class="endpoint-path">generate_chord_wav(chord_name, duration, output_path, velocity=0.8)</span>
+    </div>
+    <div class="endpoint-body">
+      <table>
+        <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+        <tr><td><code>chord_name</code></td><td>str</td><td>Chord name (e.g., "C7b13", "Cmaj7")</td></tr>
+        <tr><td><code>duration</code></td><td>float</td><td>WAV duration in seconds</td></tr>
+        <tr><td><code>output_path</code></td><td>Path</td><td>Output WAV file path</td></tr>
+        <tr><td><code>velocity</code></td><td>float</td><td>Playing velocity (0.0–1.0)</td></tr>
+      </table>
+      <p>Returns <code>True</code> on success, <code>False</code> if chord type is unknown.</p>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method func">FUNC</span>
+      <span class="endpoint-path">parse_chord_name(chord_name) &rarr; (root, suffix)</span>
+    </div>
+    <div class="endpoint-body">
+      <p>Parses a chord name into root note and suffix. Handles sharps/flats.</p>
+<pre><code>"C7b13"  &rarr; ("C", "7b13")
+"C#"     &rarr; ("C#", "")
+"Cmaj7"  &rarr; ("C", "maj7")
+"Cm7b5"  &rarr; ("C", "m7b5")</code></pre>
+    </div>
+  </div>
+</section>
+
+<section id="mod-data">
+  <h2>Module: data_loader.py</h2>
+  <p>Loads audio data, extracts chroma features, splits into train/test, and creates PyTorch DataLoaders.</p>
+
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method func">FUNC</span>
+      <span class="endpoint-path">prepare_data() &rarr; (train_loader, test_loader, class_names, label_to_idx, class_weights, n_classes, feat_dim)</span>
+    </div>
+    <div class="endpoint-body">
+      <p>Main entry point for data loading. Auto-discovers classes, loads real + synthetic data, applies stratified split, and returns ready-to-use DataLoaders.</p>
+      <table>
+        <tr><th>Return</th><th>Type</th><th>Description</th></tr>
+        <tr><td><code>train_loader</code></td><td>DataLoader</td><td>Training batches (augmented)</td></tr>
+        <tr><td><code>test_loader</code></td><td>DataLoader</td><td>Test batches (no augmentation)</td></tr>
+        <tr><td><code>class_names</code></td><td>list[str]</td><td>Sorted chord class names</td></tr>
+        <tr><td><code>label_to_idx</code></td><td>dict</td><td>Class name &rarr; integer index</td></tr>
+        <tr><td><code>class_weights</code></td><td>Tensor</td><td>Inverse-frequency weights for loss</td></tr>
+        <tr><td><code>n_classes</code></td><td>int</td><td>Number of chord classes</td></tr>
+        <tr><td><code>feat_dim</code></td><td>int</td><td>Feature dimension (96)</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method func">FUNC</span>
+      <span class="endpoint-path">discover_classes() &rarr; (class_names, label_to_idx)</span>
+    </div>
+    <div class="endpoint-body">
+      <p>Scans <code>ChordsRealData/</code> directory for all subdirectories. Each subdirectory name becomes a class label. Sorted alphabetically.</p>
+      <p><strong>Auto-detection:</strong> Adding a new folder (e.g., <code>ChordsRealData/C7b13/</code>) is automatically picked up on next run.</p>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method func">FUNC</span>
+      <span class="endpoint-path">ChordDataset(features, labels, augment=False)</span>
+    </div>
+    <div class="endpoint-body">
+      <p>PyTorch Dataset with optional on-the-fly augmentation:</p>
+      <ul>
+        <li><strong>Per-bin scaling:</strong> &plusmn;15% random variation per chroma bin</li>
+        <li><strong>Additive noise:</strong> Gaussian, &sigma;=0.02</li>
+        <li><strong>Re-normalization:</strong> L2-normalize each 12-bin chroma frame</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="mod-features">
+  <h2>Module: features.py</h2>
+  <p>Chroma feature extraction — numpy-only implementation that maps 1:1 to C++/JUCE.</p>
+
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method func">FUNC</span>
+      <span class="endpoint-path">extract_chroma(audio_window) &rarr; np.float32[12]</span>
+    </div>
+    <div class="endpoint-body">
+      <p>Extracts a 12-bin chroma vector from a single audio window.</p>
+      <table>
+        <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+        <tr><td><code>audio_window</code></td><td>np.float32[4096]</td><td>Peak-normalized audio frame</td></tr>
+      </table>
+      <h3>Processing Steps</h3>
+      <ol>
+        <li>Apply Hann window</li>
+        <li>Compute FFT (real-only)</li>
+        <li>Take magnitude spectrum</li>
+        <li>Map frequency bins to 12 pitch classes via precomputed matrix</li>
+        <li>L2-normalize the chroma vector</li>
+      </ol>
+      <p>Frequency range: 32 Hz (C1) to 8000 Hz. Equal temperament tuning (A4=440 Hz).</p>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method func">FUNC</span>
+      <span class="endpoint-path">extract_chroma_stacked(audio_windows) &rarr; np.float32[N&times;12]</span>
+    </div>
+    <div class="endpoint-body">
+      <p>Extracts and concatenates chroma vectors from consecutive windows.</p>
+    </div>
+  </div>
+</section>
+
+<section id="mod-model">
+  <h2>Module: model.py</h2>
+
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method func">CLASS</span>
+      <span class="endpoint-path">ChordNet(n_classes, feat_dim)</span>
+    </div>
+    <div class="endpoint-body">
+      <p>MLP neural network for chord classification from stacked chroma features.</p>
+      <table>
+        <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+        <tr><td><code>n_classes</code></td><td>int</td><td>Number of output chord classes</td></tr>
+        <tr><td><code>feat_dim</code></td><td>int</td><td>Input feature dimension (default 96)</td></tr>
+      </table>
+      <h3>Forward Pass</h3>
+      <p><code>forward(x: Tensor[batch, feat_dim]) &rarr; Tensor[batch, n_classes]</code></p>
+      <p>Returns raw logits (no softmax). Apply softmax externally for probabilities.</p>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method func">FUNC</span>
+      <span class="endpoint-path">print_model_summary(model, feat_dim)</span>
+    </div>
+    <div class="endpoint-body">
+      <p>Prints formatted architecture table with layer types, output shapes, and parameter counts.</p>
+    </div>
+  </div>
+</section>
+
+<section id="mod-train">
+  <h2>Module: train.py</h2>
+
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method func">FUNC</span>
+      <span class="endpoint-path">train_model(model, train_loader, test_loader, class_weights, n_classes, device) &rarr; model</span>
+    </div>
+    <div class="endpoint-body">
+      <p>Full training loop with mixup augmentation, cosine annealing, and early stopping.</p>
+      <table>
+        <tr><th>Feature</th><th>Details</th></tr>
+        <tr><td>Optimizer</td><td>AdamW (lr=1e-3, weight_decay=1e-4)</td></tr>
+        <tr><td>Scheduler</td><td>Cosine annealing to 1e-5 over MAX_EPOCHS</td></tr>
+        <tr><td>Loss</td><td>KL divergence on mixup targets + weighted cross-entropy on eval</td></tr>
+        <tr><td>Mixup</td><td>Beta(0.3, 0.3) blending of random batch pairs</td></tr>
+        <tr><td>Early Stop</td><td>20 epochs without test accuracy improvement</td></tr>
+        <tr><td>Device</td><td>Apple MPS (GPU) if available, else CPU</td></tr>
+      </table>
+      <h3>Output Per Epoch</h3>
+<pre><code>Epoch   1/200 | Train Loss: 2.1234 | Train Acc: 45.2% | Test Loss: 1.8901 | Test Acc: 52.3% | LR: 0.001000
+  >> New best test accuracy: 52.3% (model saved)</code></pre>
+    </div>
+  </div>
+</section>
+
+<section id="mod-export">
+  <h2>Module: export.py</h2>
+
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method func">FUNC</span>
+      <span class="endpoint-path">export_onnx(model, class_names, label_to_idx, feat_dim) &rarr; (onnx_path, meta_path)</span>
+    </div>
+    <div class="endpoint-body">
+      <p>Exports trained PyTorch model to ONNX format with companion metadata JSON.</p>
+      <table>
+        <tr><th>Output File</th><th>Description</th></tr>
+        <tr><td><code>models/chord_classifier.onnx</code></td><td>ONNX model (opset 17, dynamic batch)</td></tr>
+        <tr><td><code>models/model_metadata.json</code></td><td>Inference configuration + class labels</td></tr>
+      </table>
+      <p>Performs validation inference after export to verify correctness.</p>
+    </div>
+  </div>
+</section>
+
+<section id="mod-realtime">
+  <h2>Module: realtime_test.py</h2>
+
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method func">FUNC</span>
+      <span class="endpoint-path">run_realtime_test()</span>
+    </div>
+    <div class="endpoint-body">
+      <p>Opens audio input stream and runs continuous ONNX inference with EMA smoothing.</p>
+      <h3>Processing Pipeline (per frame)</h3>
+      <ol>
+        <li>Read 4096 samples from audio input (~93ms)</li>
+        <li>Gate check: skip if RMS &lt; -60 dB</li>
+        <li>Peak-normalize to [-1, 1]</li>
+        <li>Extract 12-bin chroma features</li>
+        <li>Stack with 7 previous frames &rarr; 96-dim vector</li>
+        <li>ONNX inference &rarr; logits &rarr; softmax</li>
+        <li>Apply EMA smoothing (&alpha;=0.3)</li>
+        <li>Print top-3 predictions with confidence %</li>
+      </ol>
+      <h3>Audio Device Priority</h3>
+      <ol>
+        <li>UAD Apollo (searched by name)</li>
+        <li>System default input device</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- Data -->
+<section id="data-real">
+  <h2>Real Data Format</h2>
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method file">DATA</span>
+      <span class="endpoint-path">ChordsRealData/&lt;ChordName&gt;/*.wav</span>
+    </div>
+    <div class="endpoint-body">
+      <p>Each chord class is a directory containing WAV recordings.</p>
+      <table>
+        <tr><th>Property</th><th>Requirement</th></tr>
+        <tr><td>Format</td><td>WAV (any bit depth, auto-converted to float32)</td></tr>
+        <tr><td>Sample Rate</td><td>44100 Hz (recommended, others accepted)</td></tr>
+        <tr><td>Channels</td><td>Mono or stereo (stereo averaged to mono)</td></tr>
+        <tr><td>Duration</td><td>~1–5 seconds typical</td></tr>
+        <tr><td>Minimum Files</td><td>At least 3 recordings per chord recommended</td></tr>
+        <tr><td>Naming</td><td>Any <code>.wav</code> filename (e.g., <code>C7b13-01.wav</code>)</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="data-synth">
+  <h2>Synthetic Data Generation</h2>
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method file">DATA</span>
+      <span class="endpoint-path">ChordsSyntheticData/&lt;ChordName&gt;/*.wav</span>
+    </div>
+    <div class="endpoint-body">
+      <p>Auto-generated by the pipeline. Target count = <code>ceil(real_count &times; 1/3)</code>, minimum 3 files.</p>
+      <p>Naming convention: <code>&lt;ChordName&gt;_synth_XX.wav</code></p>
+      <p>Synthetic data is regenerated only when existing count is below target. Safe to delete and re-run.</p>
+    </div>
+  </div>
+</section>
+
+<section id="data-chords">
+  <h2>Supported Chord Types</h2>
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method config">REF</span>
+      <span class="endpoint-path">CHORD_INTERVALS (synth_generator.py)</span>
+    </div>
+    <div class="endpoint-body">
+      <p>Chord types recognized by the synthetic generator. The suffix is parsed from the chord folder name after the root note.</p>
+      <table>
+        <tr><th>Suffix</th><th>Name</th><th>Intervals (semitones)</th></tr>
+        <tr><td><code>""</code></td><td>Major</td><td>[0, 4, 7]</td></tr>
+        <tr><td><code>m</code></td><td>Minor</td><td>[0, 3, 7]</td></tr>
+        <tr><td><code>7</code></td><td>Dominant 7th</td><td>[0, 4, 7, 10]</td></tr>
+        <tr><td><code>m7</code></td><td>Minor 7th</td><td>[0, 3, 7, 10]</td></tr>
+        <tr><td><code>maj7</code></td><td>Major 7th</td><td>[0, 4, 7, 11]</td></tr>
+        <tr><td><code>m7b5</code></td><td>Half-Diminished</td><td>[0, 3, 6, 10]</td></tr>
+        <tr><td><code>dim</code></td><td>Diminished</td><td>[0, 3, 6]</td></tr>
+        <tr><td><code>dim7</code></td><td>Diminished 7th</td><td>[0, 3, 6, 9]</td></tr>
+        <tr><td><code>aug</code></td><td>Augmented</td><td>[0, 4, 8]</td></tr>
+        <tr><td><code>sus4</code></td><td>Suspended 4th</td><td>[0, 5, 7]</td></tr>
+        <tr><td><code>sus2</code></td><td>Suspended 2nd</td><td>[0, 2, 7]</td></tr>
+        <tr><td><code>6</code></td><td>Major 6th</td><td>[0, 4, 7, 9]</td></tr>
+        <tr><td><code>9</code></td><td>Dominant 9th</td><td>[0, 4, 7, 10, 14]</td></tr>
+        <tr><td><code>79</code></td><td>Dominant 7/9</td><td>[0, 4, 7, 10, 14]</td></tr>
+        <tr><td><code>m79</code></td><td>Minor 7/9</td><td>[0, 3, 7, 10, 14]</td></tr>
+        <tr><td><code>7#11</code></td><td>Dominant 7 #11</td><td>[0, 4, 7, 10, 14, 18]</td></tr>
+        <tr><td><code>13</code></td><td>Dominant 13th</td><td>[0, 4, 7, 10, 14, 21]</td></tr>
+        <tr><td><code>7b9</code></td><td>7 flat 9</td><td>[0, 4, 7, 10, 13]</td></tr>
+        <tr><td><code>7#9</code></td><td>7 sharp 9</td><td>[0, 4, 7, 10, 15]</td></tr>
+        <tr><td><code>7b13</code></td><td>7 flat 13</td><td>[0, 4, 7, 10, 20]</td></tr>
+        <tr><td><code>maj7#11</code></td><td>Major 7 #11</td><td>[0, 4, 7, 11, 14, 18]</td></tr>
+        <tr><td><code>minmajor7</code></td><td>Minor-Major 7th</td><td>[0, 3, 7, 11]</td></tr>
+        <tr><td><code>Pow</code></td><td>Power Chord</td><td>[0, 7]</td></tr>
+        <tr><td><code>add9</code></td><td>Add 9</td><td>[0, 4, 7, 14]</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="adding-chords">
+  <h2>Adding New Chords</h2>
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method cli">GUIDE</span>
+      <span class="endpoint-path">How to add a new chord type</span>
+    </div>
+    <div class="endpoint-body">
+      <h3>Step 1: Add Real Data</h3>
+<pre><code>mkdir ChordsRealData/C7b13
+# Copy WAV recordings into the folder
+cp recordings/*.wav ChordsRealData/C7b13/</code></pre>
+
+      <h3>Step 2: Add Interval Definition (if new type)</h3>
+      <p>If the chord suffix is not already in <code>CHORD_INTERVALS</code> (see table above), add it to <code>pipeline/synth_generator.py</code>:</p>
+<pre><code>CHORD_INTERVALS = {
+    ...
+    "7b13": [0, 4, 7, 10, 20],  # root, M3, P5, m7, b13
+}</code></pre>
+
+      <h3>Step 3: Run Pipeline</h3>
+<pre><code>cd pipeline && python3.11 run.py</code></pre>
+      <p>The pipeline automatically discovers the new folder, generates synthetic data, and trains a model that includes the new class.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Output -->
+<section id="output-onnx">
+  <h2>ONNX Model Output</h2>
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method file">FILE</span>
+      <span class="endpoint-path">models/chord_classifier.onnx</span>
+    </div>
+    <div class="endpoint-body">
+      <table>
+        <tr><th>Property</th><th>Value</th></tr>
+        <tr><td>Opset Version</td><td>17</td></tr>
+        <tr><td>Input Name</td><td><code>"input"</code></td></tr>
+        <tr><td>Input Shape</td><td><code>[batch_size, 96]</code> (dynamic batch)</td></tr>
+        <tr><td>Output Name</td><td><code>"logits"</code></td></tr>
+        <tr><td>Output Shape</td><td><code>[batch_size, n_classes]</code></td></tr>
+        <tr><td>Typical Size</td><td>~2–50 KB</td></tr>
+      </table>
+      <h3>Inference Example (Python)</h3>
+<pre><code>import onnxruntime as ort
+import numpy as np
+
+sess = ort.InferenceSession("models/chord_classifier.onnx")
+features = np.random.randn(1, 96).astype(np.float32)
+logits = sess.run(None, {"input": features})[0]
+probs = softmax(logits[0])</code></pre>
+    </div>
+  </div>
+</section>
+
+<section id="output-metadata">
+  <h2>Metadata JSON</h2>
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method file">FILE</span>
+      <span class="endpoint-path">models/model_metadata.json</span>
+    </div>
+    <div class="endpoint-body">
+      <p>Companion file for the ONNX model containing all inference parameters.</p>
+<pre><code>{
+  "sample_rate": 44100,
+  "window_size": 4096,
+  "hop_size": 2048,
+  "n_chroma": 12,
+  "chroma_stack_frames": 8,
+  "feature_dim": 96,
+  "normalization": "peak",
+  "gate_threshold_db": -60.0,
+  "ema_smoothing": 0.3,
+  "n_classes": 23,
+  "labels": ["C", "C#", "C11", "C13", "C6", "C7", "C7#9", "C79",
+             "C7b13", "C7b9", "C9", "CPow", "Caug", "Cdim", "Cm",
+             "Cm7", "Cm79", "Cm7b5", "Cmaj7", "Cmaj7#11",
+             "Cminmajor7", "Csus4"],
+  "label_to_index": { "C": 0, "C#": 1, ... }
+}</code></pre>
+    </div>
+  </div>
+</section>
+
+<section id="output-realtime">
+  <h2>Real-Time Output Format</h2>
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method config">FORMAT</span>
+      <span class="endpoint-path">stdout (one line per frame)</span>
+    </div>
+    <div class="endpoint-body">
+<pre><code>DDMMYYYY_HH:MM:SS_&lt;Chord1&gt;_&lt;Conf1&gt;,&lt;Chord2&gt;_&lt;Conf2&gt;,&lt;Chord3&gt;_&lt;Conf3&gt;</code></pre>
+      <table>
+        <tr><th>Field</th><th>Description</th></tr>
+        <tr><td>Timestamp</td><td>Date and time of prediction</td></tr>
+        <tr><td>Chord1–3</td><td>Top 3 predicted chord names (descending confidence)</td></tr>
+        <tr><td>Conf1–3</td><td>Confidence percentage (0–100, integer)</td></tr>
+      </table>
+      <p>Example: <code>19032026_15:45:32_C_87,Cm_12,C7_1</code></p>
+      <p>Silent frames (below gate threshold) produce no output.</p>
+    </div>
+  </div>
+</section>
+
+<!-- C++ Integration -->
+<section id="cpp-integration">
+  <h2>C++ / JUCE Integration</h2>
+  <div class="endpoint">
+    <div class="endpoint-header">
+      <span class="method file">FILE</span>
+      <span class="endpoint-path">cpp_reference/ChromaExtractor.h</span>
+    </div>
+    <div class="endpoint-body">
+      <p>Drop-in C++ header that replicates the Python chroma extraction exactly, using JUCE FFT.</p>
+      <h3>Integration Steps</h3>
+      <ol>
+        <li>Include <code>ChromaExtractor.h</code> in your JUCE project</li>
+        <li>Add ONNX Runtime library to your build</li>
+        <li>Load <code>chord_classifier.onnx</code> and <code>model_metadata.json</code></li>
+        <li>In <code>processBlock()</code>, feed audio frames through <code>ChromaExtractor</code></li>
+        <li>Run ONNX inference on the stacked chroma output</li>
+        <li>Apply softmax + EMA smoothing using metadata parameters</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section style="text-align: center; padding: 40px 0; color: var(--text-muted); font-size: 13px; border-top: 1px solid var(--border);">
+  <p>ChordClassifier Pipeline API Reference — Auto-generated documentation</p>
+  <p style="margin-top: 4px;">Pipeline: PyTorch &rarr; ONNX &rarr; JUCE/C++ &nbsp;|&nbsp; Features: 12-bin Chroma &times; 8 frames = 96D</p>
+</section>
+
+</main>
+</div>
+</body>
+</html>
